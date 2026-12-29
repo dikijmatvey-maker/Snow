@@ -2722,7 +2722,47 @@ def bg_loop():
         except Exception as e:
             print(f"[bg] ошибка: {e}")
 
+# ============================================================
+# СОХРАНЕНИЕ / ЗАГРУЗКА ДАННЫХ (только для Мастера)
+# ============================================================
 
+@bot.message_handler(commands=['dump'])
+def cmd_dump(message):
+    if message.from_user.id != MASTER_ID:
+        return
+    try:
+        with open(DATA_FILE, "rb") as f:
+            bot.send_document(message.chat.id, f)
+        bot.reply_to(message, "✅ Данные отправлены. Сохрани файл.")
+    except Exception as e:
+        bot.reply_to(message, f"❌ Ошибка: {e}")
+
+
+@bot.message_handler(commands=['load'])
+def cmd_load(message):
+    if message.from_user.id != MASTER_ID:
+        return
+    bot.reply_to(message, "📤 Отправь файл snow_data.json")
+    bot.register_next_step_handler(message, receive_data)
+
+
+def receive_data(message):
+    if message.from_user.id != MASTER_ID:
+        return
+    if not message.document:
+        bot.reply_to(message, "❌ Это не файл. Отправь snow_data.json")
+        return
+    try:
+        file_info = bot.get_file(message.document.file_id)
+        downloaded = bot.download_file(file_info.file_path)
+        with open(DATA_FILE, "wb") as f:
+            f.write(downloaded)
+        global players, meta
+        players, meta = load_data()
+        bot.reply_to(message, "✅ Данные загружены.")
+    except Exception as e:
+        bot.reply_to(message, f"❌ Ошибка: {e}")
+        
 # ============================================================
 # FLASK-СЕРВЕР ДЛЯ RENDER (health-check)
 # ============================================================
